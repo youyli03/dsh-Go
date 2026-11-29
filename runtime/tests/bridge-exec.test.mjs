@@ -188,6 +188,8 @@ test('permission metadata is accepted while pre-existing inbox input rejects a n
     agent.append('sandbox/mode', { mode: 'danger-full-access' });
     agent.append('approval/policy', { policy: 'never' });
     agent.append('command/done', { kind: 'success' });
+    agent.append('user/message', { source: { kind: 'runtime-context' } });
+    agent.append('agent/inbox/spliced', { inserted: [] });
     if (hasInboxInput) agent.append('agent/inbox/spliced', { inserted: [{ role: 'user' }] });
     const f = fixture(t, { agent });
     const requestId = randomUUID();
@@ -195,6 +197,7 @@ test('permission metadata is accepted while pre-existing inbox input rejects a n
     const result = await f.waitTerminal(requestId);
     assert.equal(result.status, hasInboxInput ? 'failed' : 'succeeded');
     assert.equal(result.sessionStage, hasInboxInput ? 'session_not_blank' : undefined);
+    assert.equal(result.sessionEvent, hasInboxInput ? 'agent/inbox/spliced' : undefined);
     assert.equal(agent.submissions, hasInboxInput ? 0 : 1);
   }
 });

@@ -60,12 +60,22 @@ async function runApprovedSession(ctx, record, prompt) {
     agent = ctx.get('agents')?.get(sessionId);
     const session = agent?.session;
     if (!agent || !session) return unavailable('lookup');
-    const blank = () => {
+    const existingInput = () => {
       for (let seq = 0; seq < session.seq; seq++) {
-        const type = session.eventAt(seq)?.type;
-        if (type === 'user/message' || type === 'turn/start' || type === 'agent/inbox/spliced') return false;
+        const event = session.eventAt(seq);
+        // The engine can write runtime context using the user-message envelope.
+        if (event?.type === 'user/message' && event.data?.source?.kind !== 'runtime-context') return event.type;
+        if (event?.type === 'turn/start') return event.type;
+        if (event?.type === 'agent/inbox/spliced' &&
+            (!Array.isArray(event.data?.inserted) ||
+             event.data.inserted.some(message => message?.source?.kind !== 'runtime-context'))) return event.type;
       }
-      return true;
+      return null;
+    };
+    const unexpectedInput = () => {
+      if (record.resume) return null;
+      const sessionEvent = existingInput();
+      return sessionEvent ? { ...unavailable('session_not_blank'), sessionEvent } : null;
     };
     const current = () => ctx.get('agents')?.get(sessionId) === agent && agent.session === session;
     const idle = () => agent.status === 'idle' && agent.phase?.kind === 'idle' &&
@@ -76,7 +86,8 @@ async function runApprovedSession(ctx, record, prompt) {
       return unavailable('engine_contract');
     signal.throwIfAborted();
     if (!current()) return unavailable('replaced_before_dispatch');
-    if (!record.resume && !blank()) return unavailable('session_not_blank');
+    const beforeFlush = unexpectedInput();
+    if (beforeFlush) return beforeFlush;
     if (record.resume && !idle()) return { status: 'failed', errorCode: 'session_busy' };
     // The regular create-session RPC owns permission defaults. Followups keep
     // the session's existing policy and let the engine enforce it on each tool.
@@ -84,7 +95,8 @@ async function runApprovedSession(ctx, record, prompt) {
       return { status: 'failed', errorCode: 'session-persistence-failed' };
     signal.throwIfAborted();
     if (!current()) return unavailable('replaced_before_dispatch');
-    if (!record.resume && !blank()) return unavailable('session_not_blank');
+    const afterFlush = unexpectedInput();
+    if (afterFlush) return afterFlush;
     let cursor = session.seq, turn, ours = false, other = false, text = '';
     const activeTools = new Map();
     signal.addEventListener('abort', cancel, { once: true });
