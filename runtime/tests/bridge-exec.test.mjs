@@ -139,6 +139,7 @@ function normalAgent({ preset = 'read-only', hold = false, extraUser = false, re
   const services = {
     permissionPresets: {
       set(_session, value) { session.permissionPreset = value; },
+      current() { return session.permissionPreset; },
     },
   };
   return {
@@ -180,7 +181,20 @@ test('session exec preserves the permission chosen by normal session creation', 
   }
 });
 
-test('permission metadata is accepted while pre-existing inbox input rejects a new run', async t => {
+test('explicit remote permission is applied before the first prompt', async t => {
+  const agent = normalAgent();
+  const f = fixture(t, { agent });
+  const requestId = randomUUID();
+  const sessionId = agent.session.id;
+  assert.equal((await f.call('', { requestId, sessionId, prompt: 'Check', permissionPreset: 'unknown' })).status, 400);
+  assert.equal((await f.call('', { requestId, sessionId, prompt: 'Check', permissionPreset: 'workspace-write' })).status, 202);
+  assert.equal((await f.waitTerminal(requestId)).status, 'succeeded');
+  assert.equal(agent.session.permissionPreset, 'workspace-write');
+  assert.equal((await f.call('', { requestId: randomUUID(), sessionId, prompt: 'Check again',
+    resumeRequestId: requestId, permissionPreset: 'danger-full-access' })).status, 400);
+});
+
+test('settled inbox history is accepted while pending inbox input rejects a new run', async t => {
   for (const hasInboxInput of [false, true]) {
     const agent = normalAgent({ preset: 'danger-full-access' });
     agent.append('command/run', { name: 'permission' });
@@ -190,14 +204,16 @@ test('permission metadata is accepted while pre-existing inbox input rejects a n
     agent.append('command/done', { kind: 'success' });
     agent.append('user/message', { source: { kind: 'runtime-context' } });
     agent.append('agent/inbox/spliced', { inserted: [] });
-    if (hasInboxInput) agent.append('agent/inbox/spliced', { inserted: [{ role: 'user' }] });
+    const input = { role: 'user', source: { kind: 'user' } };
+    agent.append('agent/inbox/spliced', { target: 'next-turn', start: 0, inserted: [input] });
+    if (hasInboxInput) agent.inbox.nextTurn.push(input);
+    else agent.append('agent/inbox/spliced', { target: 'next-turn', start: 0, removedCount: 1, inserted: [] });
     const f = fixture(t, { agent });
     const requestId = randomUUID();
     assert.equal((await f.call('', { requestId, sessionId: agent.session.id, prompt: 'Check' })).status, 202);
     const result = await f.waitTerminal(requestId);
     assert.equal(result.status, hasInboxInput ? 'failed' : 'succeeded');
-    assert.equal(result.sessionStage, hasInboxInput ? 'session_not_blank' : undefined);
-    assert.equal(result.sessionEvent, hasInboxInput ? 'agent/inbox/spliced' : undefined);
+    assert.equal(result.errorCode, hasInboxInput ? 'session_busy' : undefined);
     assert.equal(agent.submissions, hasInboxInput ? 0 : 1);
   }
 });

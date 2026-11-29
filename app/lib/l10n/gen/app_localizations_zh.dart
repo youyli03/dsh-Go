@@ -18735,13 +18735,28 @@ class L10nZh extends L10n {
   String get rcExecSession => '允许在 DSH 对话中使用工具';
 
   @override
-  String get rcExecSessionHint => '每条提示词创建一个新对话。对话可写入工作区，需要额外权限时在手机上确认。保存设置后生效。';
+  String get rcExecSessionHint => '每条提示词创建一个新对话，权限按下方设置。完全权限允许远控任务无需审批执行命令。';
 
   @override
   String get rcPasteKey => '从剪贴板粘贴 SSH 私钥';
 
   @override
   String get rcKeyStaged => '已粘贴，保存配置后生效';
+
+  @override
+  String get rcExecPermission => '远控会话权限';
+
+  @override
+  String get rcExecPermissionDefault => '沿用默认';
+
+  @override
+  String get rcExecPermissionReadOnly => '只读';
+
+  @override
+  String get rcExecPermissionWorkspace => '工作区内修改';
+
+  @override
+  String get rcExecPermissionFull => '完全权限';
 
   @override
   String get remotePairEntry => '扫码配对电脑';

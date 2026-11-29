@@ -19764,13 +19764,28 @@ class L10nEn extends L10n {
 
   @override
   String get rcExecSessionHint =>
-      'Each prompt starts a new session. It can write in the workspace and asks on the phone when extra permissions are required. Save the settings to apply.';
+      'Each prompt starts a new session using the remote session permission selected below. Full access lets remote tasks run commands without approval.';
 
   @override
   String get rcPasteKey => 'Paste SSH private key from clipboard';
 
   @override
   String get rcKeyStaged => 'Key pasted; save configuration to apply';
+
+  @override
+  String get rcExecPermission => 'Remote session permissions';
+
+  @override
+  String get rcExecPermissionDefault => 'Use default';
+
+  @override
+  String get rcExecPermissionReadOnly => 'Read only';
+
+  @override
+  String get rcExecPermissionWorkspace => 'Workspace write';
+
+  @override
+  String get rcExecPermissionFull => 'Full access';
 
   @override
   String get remotePairEntry => 'Pair a computer by scanning';

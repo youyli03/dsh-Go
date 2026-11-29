@@ -45,6 +45,7 @@ internal object RemoteControlChannel {
                                 call.argument<Boolean>("autoReconnect")?.let { put("autoReconnect", it) }
                                 call.argument<Boolean>("allowExec")?.let { put("allowExec", it) }
                                 call.argument<Boolean>("execSession")?.let { put("execSession", it) }
+                                call.argument<String>("execPermission")?.let { put("execPermission", RemoteControlConfig.execPermission(it)) }
                             }
                             result.success(RemoteControlState.status(app))
                         }
@@ -101,6 +102,7 @@ internal object RemoteControlChannel {
         require(config.optString("token").isNotEmpty())
         val launch = RemoteControlState.prepare(
             config.getString("token"), config.optBoolean("allowExec"), config.optBoolean("execSession"),
+            RemoteControlConfig.execPermission(config.optString("execPermission")),
         )
         try {
             context.startForegroundService(Intent(context, RemoteControlService::class.java)

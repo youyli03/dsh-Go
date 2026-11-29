@@ -42,6 +42,8 @@ internal object RemoteControlState {
         private set
     @Volatile var execSession = false
         private set
+    @Volatile var execPermission = "default"
+        private set
     @Volatile private var currentPolicy: RemoteControlPolicy? = null
 
     @Synchronized fun policy(context: Context): RemoteControlPolicy = currentPolicy ?: RemoteControlPolicy(
@@ -55,10 +57,11 @@ internal object RemoteControlState {
     @Volatile var launchId = 0L
         private set
 
-    @Synchronized fun prepare(token: String, allowExec: Boolean, execSession: Boolean): Long {
+    @Synchronized fun prepare(token: String, allowExec: Boolean, execSession: Boolean, execPermission: String): Long {
         this.token = token
         this.allowExec = allowExec
         this.execSession = execSession
+        this.execPermission = execPermission
         launchId++
         transition("connecting")
         return launchId

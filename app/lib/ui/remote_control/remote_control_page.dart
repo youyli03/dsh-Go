@@ -30,6 +30,7 @@ class _RemoteControlPageState extends State<RemoteControlPage> with WidgetsBindi
   bool _autoReconnect = true;
   bool _allowExec = false;
   bool _execSession = false;
+  String _execPermission = 'default';
   bool _visible = false;
   bool _foreground = true;
   bool _reading = false;
@@ -89,6 +90,7 @@ class _RemoteControlPageState extends State<RemoteControlPage> with WidgetsBindi
           _autoReconnect = result['autoReconnect'] != false;
           _allowExec = result['allowExec'] == true;
           _execSession = result['execSession'] == true;
+          _execPermission = result['execPermission'] as String? ?? 'default';
           _fingerprint.text = result['fingerprint']?.toString() ?? '';
         }
         _status = result;
@@ -194,6 +196,7 @@ class _RemoteControlPageState extends State<RemoteControlPage> with WidgetsBindi
       'autoReconnect': _autoReconnect,
       'allowExec': _allowExec,
       'execSession': _execSession,
+      'execPermission': _execPermission,
       'fingerprint': _fingerprint.text.trim(),
       if (_privateKey.text.trim().isNotEmpty) 'passphrase': _passphrase.text,
     });
@@ -338,6 +341,22 @@ class _RemoteControlPageState extends State<RemoteControlPage> with WidgetsBindi
                   subtitle: l10n.rcExecSessionHint,
                   value: _execSession,
                   onChanged: disabled || active ? null : (value) => setState(() => _execSession = value),
+                ),
+              if (_allowExec && _execSession)
+                ListTile(
+                  title: Text(l10n.rcExecPermission),
+                  trailing: DropdownButton<String>(
+                    value: _execPermission,
+                    items: [
+                      DropdownMenuItem(value: 'default', child: Text(l10n.rcExecPermissionDefault)),
+                      DropdownMenuItem(value: 'read-only', child: Text(l10n.rcExecPermissionReadOnly)),
+                      DropdownMenuItem(value: 'workspace-write', child: Text(l10n.rcExecPermissionWorkspace)),
+                      DropdownMenuItem(value: 'danger-full-access', child: Text(l10n.rcExecPermissionFull)),
+                    ],
+                    onChanged: disabled || active ? null : (value) {
+                      if (value != null) setState(() => _execPermission = value);
+                    },
+                  ),
                 ),
               SettingsSwitchTile(
                 title: l10n.rcAutoStart,

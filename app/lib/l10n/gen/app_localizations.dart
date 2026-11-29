@@ -34425,7 +34425,7 @@ abstract class L10n {
   /// No description provided for @rcExecSessionHint.
   ///
   /// In zh, this message translates to:
-  /// **'每条提示词创建一个新对话。对话可写入工作区，需要额外权限时在手机上确认。保存设置后生效。'**
+  /// **'每条提示词创建一个新对话，权限按下方设置。完全权限允许远控任务无需审批执行命令。'**
   String get rcExecSessionHint;
 
   /// No description provided for @rcPasteKey.
@@ -34439,6 +34439,36 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'已粘贴，保存配置后生效'**
   String get rcKeyStaged;
+
+  /// No description provided for @rcExecPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'远控会话权限'**
+  String get rcExecPermission;
+
+  /// No description provided for @rcExecPermissionDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'沿用默认'**
+  String get rcExecPermissionDefault;
+
+  /// No description provided for @rcExecPermissionReadOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只读'**
+  String get rcExecPermissionReadOnly;
+
+  /// No description provided for @rcExecPermissionWorkspace.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作区内修改'**
+  String get rcExecPermissionWorkspace;
+
+  /// No description provided for @rcExecPermissionFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'完全权限'**
+  String get rcExecPermissionFull;
 
   /// No description provided for @remotePairEntry.
   ///

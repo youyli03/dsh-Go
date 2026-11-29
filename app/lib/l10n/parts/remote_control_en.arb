@@ -56,7 +56,12 @@
   "rcPassphrase": "SSH private key passphrase (if needed)",
   "rcAllowExec": "Allow prompt delegation to DSH",
   "rcExecSession": "Allow tools in DSH sessions",
-  "rcExecSessionHint": "Each prompt starts a new session. It can write in the workspace and asks on the phone when extra permissions are required. Save the settings to apply.",
+  "rcExecSessionHint": "Each prompt starts a new session using the remote session permission selected below. Full access lets remote tasks run commands without approval.",
   "rcPasteKey": "Paste SSH private key from clipboard",
-  "rcKeyStaged": "Key pasted; save configuration to apply"
+  "rcKeyStaged": "Key pasted; save configuration to apply",
+  "rcExecPermission": "Remote session permissions",
+  "rcExecPermissionDefault": "Use default",
+  "rcExecPermissionReadOnly": "Read only",
+  "rcExecPermissionWorkspace": "Workspace write",
+  "rcExecPermissionFull": "Full access"
 }

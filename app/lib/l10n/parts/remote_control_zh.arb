@@ -56,7 +56,12 @@
   "rcPassphrase": "SSH 私钥口令（如有）",
   "rcAllowExec": "允许委托 DSH 执行提示词",
   "rcExecSession": "允许在 DSH 对话中使用工具",
-  "rcExecSessionHint": "每条提示词创建一个新对话。对话可写入工作区，需要额外权限时在手机上确认。保存设置后生效。",
+  "rcExecSessionHint": "每条提示词创建一个新对话，权限按下方设置。完全权限允许远控任务无需审批执行命令。",
   "rcPasteKey": "从剪贴板粘贴 SSH 私钥",
-  "rcKeyStaged": "已粘贴，保存配置后生效"
+  "rcKeyStaged": "已粘贴，保存配置后生效",
+  "rcExecPermission": "远控会话权限",
+  "rcExecPermissionDefault": "沿用默认",
+  "rcExecPermissionReadOnly": "只读",
+  "rcExecPermissionWorkspace": "工作区内修改",
+  "rcExecPermissionFull": "完全权限"
 }

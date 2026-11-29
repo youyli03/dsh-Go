@@ -62,6 +62,9 @@ internal object RemoteControlConfig {
 
     fun newToken(): String = Base64.encodeToString(ByteArray(32).also(random::nextBytes), FLAGS or Base64.URL_SAFE)
 
+    fun execPermission(value: String): String =
+        value.takeIf { it in setOf("read-only", "workspace-write", "danger-full-access") } ?: "default"
+
     fun publicConfig(c: JSONObject): Map<String, Any> = mapOf(
         "host" to c.optString("host"), "sshPort" to c.optInt("sshPort", 22),
         "username" to c.optString("username"), "remotePort" to c.optInt("remotePort", 18765),
@@ -70,5 +73,6 @@ internal object RemoteControlConfig {
         "autoReconnect" to c.optBoolean("autoReconnect", true),
         "allowExec" to c.optBoolean("allowExec"),
         "execSession" to c.optBoolean("execSession"),
+        "execPermission" to execPermission(c.optString("execPermission")),
     )
 }

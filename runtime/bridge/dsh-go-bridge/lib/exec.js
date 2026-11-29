@@ -66,9 +66,6 @@ async function runApprovedSession(ctx, record, prompt) {
         // The engine can write runtime context using the user-message envelope.
         if (event?.type === 'user/message' && event.data?.source?.kind !== 'runtime-context') return event.type;
         if (event?.type === 'turn/start') return event.type;
-        if (event?.type === 'agent/inbox/spliced' &&
-            (!Array.isArray(event.data?.inserted) ||
-             event.data.inserted.some(message => message?.source?.kind !== 'runtime-context'))) return event.type;
       }
       return null;
     };
@@ -88,13 +85,29 @@ async function runApprovedSession(ctx, record, prompt) {
     if (!current()) return unavailable('replaced_before_dispatch');
     const beforeFlush = unexpectedInput();
     if (beforeFlush) return beforeFlush;
-    if (record.resume && !idle()) return { status: 'failed', errorCode: 'session_busy' };
+    // Splice events are an edit log, including removals and settled entries.
+    // The live inbox is authoritative for whether any work remains queued.
+    if (!idle()) return { status: 'failed', errorCode: 'session_busy' };
     // The regular create-session RPC owns permission defaults. Followups keep
     // the session's existing policy and let the engine enforce it on each tool.
+    if (record.permissionPreset !== undefined) {
+      const scope = agent.loopCtx ?? agent.ctx;
+      const permissions = scope?.get('permissionPresets') ?? ctx.get('permissionPresets');
+      try {
+        if (typeof permissions?.set !== 'function' || typeof permissions.current !== 'function')
+          return { status: 'failed', errorCode: 'session-permission-unavailable' };
+        permissions.set(session, record.permissionPreset);
+        if (permissions.current(session) !== record.permissionPreset)
+          return { status: 'failed', errorCode: 'session-permission-unavailable' };
+      } catch {
+        return { status: 'failed', errorCode: 'session-permission-unavailable' };
+      }
+    }
     if (!record.resume && await sessions.flush(session) !== true)
       return { status: 'failed', errorCode: 'session-persistence-failed' };
     signal.throwIfAborted();
     if (!current()) return unavailable('replaced_before_dispatch');
+    if (!idle()) return { status: 'failed', errorCode: 'session_busy' };
     const afterFlush = unexpectedInput();
     if (afterFlush) return afterFlush;
     let cursor = session.seq, turn, ours = false, other = false, text = '';
@@ -311,7 +324,10 @@ export function createExecRoutes(ctx, { readBody, send, proofDigest, workspaceRo
         const start = path === PATH;
         if (!body || !UUID.test(typeof body.requestId === 'string' ? body.requestId : '') ||
             Object.keys(body).some(key => key !== 'requestId' &&
-              !(start && ['prompt', 'sessionId', 'workspaceId', 'timeoutSeconds', 'resumeRequestId'].includes(key))) ||
+              !(start && ['prompt', 'sessionId', 'workspaceId', 'timeoutSeconds', 'resumeRequestId', 'permissionPreset'].includes(key))) ||
+            start && body.permissionPreset !== undefined &&
+              (body.sessionId === undefined || body.resumeRequestId !== undefined ||
+               !['read-only', 'workspace-write', 'danger-full-access'].includes(body.permissionPreset)) ||
             start && body.resumeRequestId !== undefined &&
               (typeof body.resumeRequestId !== 'string' || !UUID.test(body.resumeRequestId) || body.sessionId === undefined) ||
             start && body.timeoutSeconds !== undefined &&
@@ -360,6 +376,7 @@ export function createExecRoutes(ctx, { readBody, send, proofDigest, workspaceRo
                 return true;
               }
               const record = { abort: new AbortController(), timeoutMs, resume: prior !== undefined,
+                permissionPreset: body.permissionPreset,
                 result: { requestId: body.requestId, sessionId: body.sessionId, status: 'running' } };
               records.set(body.requestId, record);
               active = record;
