@@ -180,6 +180,25 @@ test('session exec preserves the permission chosen by normal session creation', 
   }
 });
 
+test('permission metadata is accepted while pre-existing inbox input rejects a new run', async t => {
+  for (const hasInboxInput of [false, true]) {
+    const agent = normalAgent({ preset: 'danger-full-access' });
+    agent.append('command/run', { name: 'permission' });
+    agent.append('permission/preset', { preset: 'danger-full-access' });
+    agent.append('sandbox/mode', { mode: 'danger-full-access' });
+    agent.append('approval/policy', { policy: 'never' });
+    agent.append('command/done', { kind: 'success' });
+    if (hasInboxInput) agent.append('agent/inbox/spliced', { inserted: [{ role: 'user' }] });
+    const f = fixture(t, { agent });
+    const requestId = randomUUID();
+    assert.equal((await f.call('', { requestId, sessionId: agent.session.id, prompt: 'Check' })).status, 202);
+    const result = await f.waitTerminal(requestId);
+    assert.equal(result.status, hasInboxInput ? 'failed' : 'succeeded');
+    assert.equal(result.sessionStage, hasInboxInput ? 'session_not_blank' : undefined);
+    assert.equal(agent.submissions, hasInboxInput ? 0 : 1);
+  }
+});
+
 test('session continuation requires a matching prior request and an idle agent', async t => {
   const agent = normalAgent();
   const f = fixture(t, { agent });

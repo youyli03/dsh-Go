@@ -54,10 +54,12 @@ async function runApprovedSession(ctx, record, prompt) {
     catch { cancelFailed = true; }
   };
   let started = false;
+  const unavailable = sessionStage => ({ status: 'failed', errorCode: 'session-unavailable', sessionStage });
   try {
     const sessions = ctx.get('sessions');
     agent = ctx.get('agents')?.get(sessionId);
     const session = agent?.session;
+    if (!agent || !session) return unavailable('lookup');
     const blank = () => {
       for (let seq = 0; seq < session.seq; seq++) {
         const type = session.eventAt(seq)?.type;
@@ -71,18 +73,18 @@ async function runApprovedSession(ctx, record, prompt) {
     if (typeof agent?.followup !== 'function' || typeof agent.cancel !== 'function' ||
         typeof sessions?.flush !== 'function' || typeof session?.eventAt !== 'function' ||
         !Number.isSafeInteger(session.seq) || session.seq < 0)
-      return { status: 'failed', errorCode: 'session-unavailable' };
+      return unavailable('engine_contract');
     signal.throwIfAborted();
-    if (!current() || (!record.resume && !blank()))
-      return { status: 'failed', errorCode: 'session-unavailable' };
+    if (!current()) return unavailable('replaced_before_dispatch');
+    if (!record.resume && !blank()) return unavailable('session_not_blank');
     if (record.resume && !idle()) return { status: 'failed', errorCode: 'session_busy' };
     // The regular create-session RPC owns permission defaults. Followups keep
     // the session's existing policy and let the engine enforce it on each tool.
     if (!record.resume && await sessions.flush(session) !== true)
       return { status: 'failed', errorCode: 'session-persistence-failed' };
     signal.throwIfAborted();
-    if (!current() || (!record.resume && !blank()))
-      return { status: 'failed', errorCode: 'session-unavailable' };
+    if (!current()) return unavailable('replaced_before_dispatch');
+    if (!record.resume && !blank()) return unavailable('session_not_blank');
     let cursor = session.seq, turn, ours = false, other = false, text = '';
     const activeTools = new Map();
     signal.addEventListener('abort', cancel, { once: true });
@@ -138,7 +140,7 @@ async function runApprovedSession(ctx, record, prompt) {
       else record.result.activeTool = activeTool;
       await delay(150, undefined, { signal });
     }
-    return { status: 'failed', errorCode: 'session-unavailable' };
+    return unavailable('replaced_during_turn');
   } catch {
     if (started && !signal.aborted) cancel();
     if (cancelFailed) return { status: 'failed', errorCode: 'session-cancel-unconfirmed' };
